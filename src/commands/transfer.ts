@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { getTronWeb, trxToSun, broadcastTx, parseAmount, validateAddress, validateTokenId, fetchTrc20Decimals, fetchTrc10Decimals, waitForTxResult, ContractNotFoundError, TokenNotFoundError } from '../lib/tronweb.js';
 import { initSigner, getWalletAddress, signTransaction, stopSigner } from '../lib/signer.js';
 import { outputResult, outputAction, createSpinner, confirmOnChain } from '../lib/output.js';
-import { handleError } from '../lib/error.js';
+import { handleError, isRequestError } from '../lib/error.js';
 import { getExplorerTxUrl, validateNetworkOption, type TronNetwork } from '../lib/types.js';
 import { runPrecheck, measureTxBytes, checkTransferTrx, checkTransferTrc10, checkTransferTrc20, checkTransferTrc721 } from '../lib/precheck.js';
 
@@ -188,7 +188,7 @@ async function transferTrc10(tronWeb: any, signer: any, ctx: {
       spinner.succeed(`Token decimals: ${decimals}`);
     } catch (err) {
       spinner.fail('Failed to fetch token info');
-      if (err instanceof TokenNotFoundError) throw err;
+      if (err instanceof TokenNotFoundError || isRequestError(err)) throw err;
       throw new Error(`Cannot auto-detect decimals for TRC10 token "${ctx.tokenId}". Use --decimals to specify manually`);
     }
   }
@@ -244,7 +244,7 @@ async function transferTrc20(tronWeb: any, signer: any, ctx: {
       spinner.succeed(`Token decimals: ${decimals}`);
     } catch (err) {
       spinner.fail('Failed to fetch token decimals');
-      if (err instanceof ContractNotFoundError) throw err;
+      if (err instanceof ContractNotFoundError || isRequestError(err)) throw err;
       throw new Error(`Cannot auto-detect decimals for contract "${ctx.contract}" on ${ctx.network}. Use --decimals to specify manually`);
     }
   }

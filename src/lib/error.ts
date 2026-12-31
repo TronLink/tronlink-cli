@@ -36,12 +36,26 @@ const USER_CANCEL_PATTERNS = [
   /^CANCELLED_BY_CALLER$/,
 ];
 
+// HTTP/network failure from a TronWeb node request (axios), as opposed to a contract-level error.
+export function isRequestError(err: unknown): err is Error & { code?: string; response?: { status: number } } {
+  return err instanceof Error && (err as { isAxiosError?: boolean }).isAxiosError === true;
+}
+
 function classifyError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   const lower = msg.toLowerCase();
 
   if (USER_CANCEL_PATTERNS.some(p => p.test(msg))) {
     return 'Transaction cancelled by user in TronLink';
+  }
+  // Must precede the generic timeout check, which assumes a signing timeout.
+  if (isRequestError(err)) {
+    if (err.response?.status === 429) {
+      return 'TronGrid rate limit exceeded (HTTP 429). Try again later or use --api-key';
+    }
+    if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
+      return 'TronGrid request timed out. Check your network connection';
+    }
   }
   if (lower.includes('timeout') || lower.includes('timed out')) {
     return 'TronLink approval timed out. Please try again';

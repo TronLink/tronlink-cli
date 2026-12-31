@@ -380,13 +380,13 @@ tronlink reward --json
 
 ```bash
 # 1. Check balance first
-tronlink balance --address TNPeeaaFB7K9cmo4uQpcU32zGK8G1NYqeL --network mainnet --json
+tronlink balance --address <your-nile-address> --network nile --json
 
 # 2. Send 10 TRX (opens browser for signing, wait for return)
-tronlink transfer --type trx --toAddress TRecipientAddress --amount 10 --network mainnet --json
+tronlink transfer --type trx --toAddress <nile-recipient> --amount 10 --network nile --json
 
 # 3. Verify result — output includes txId and explorer URL
-# { "Status": "Success", "TxID": "abc...", "Explorer": "https://tronscan.org/#/transaction/abc..." }
+# { "Status": "Success", "TxID": "abc...", "Explorer": "https://nile.tronscan.org/#/transaction/abc..." }
 ```
 
 ### Notes

@@ -1,5 +1,6 @@
 import { TronWeb } from 'tronweb';
 import { NETWORKS, type TronNetwork } from './types.js';
+import { isRequestError } from './error.js';
 import type { AbiFragment } from './abi.js';
 
 let tronWebInstance: InstanceType<typeof TronWeb> | null = null;
@@ -145,8 +146,13 @@ export async function waitForTxResult(
     // Use unconfirmed endpoint (fullnode /wallet/gettransactioninfobyid).
     // Returns receipt as soon as the tx is packed into a block (~3s),
     // instead of waiting for 19 SR confirmations on the solidity node.
+    // The tx is already broadcast: keep polling on request errors (429, timeout) rather than
+    // surfacing one without the txId, which could prompt the user to send again.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const info = await tronWeb.trx.getUnconfirmedTransactionInfo(txId) as any;
+    const info = await tronWeb.trx.getUnconfirmedTransactionInfo(txId).catch((err: unknown) => {
+      if (isRequestError(err)) return null;
+      throw err;
+    }) as any;
     if (info && (info.id || info.blockNumber)) {
       // Contract calls: receipt.result must be SUCCESS (OUT_OF_ENERGY/REVERT/... = failure)
       if (info.receipt?.result && info.receipt.result !== 'SUCCESS') {
