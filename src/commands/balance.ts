@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { getTronWeb, sunToTrx, validateAddress, validateTokenId, fetchTrc20Decimals, fetchTrc10Decimals, ContractNotFoundError, TokenNotFoundError } from '../lib/tronweb.js';
 import { initSigner, getWalletAddress, stopSigner } from '../lib/signer.js';
 import { outputResult, createSpinner } from '../lib/output.js';
-import { handleError } from '../lib/error.js';
+import { handleError, isRequestError } from '../lib/error.js';
 import { validateNetworkOption, type TronNetwork } from '../lib/types.js';
 
 interface TokenConfig {
@@ -90,7 +90,7 @@ export function registerBalanceCommand(program: Command): void {
               spinner.succeed(`Token: ${info.name || cmdOpts.tokenId}, decimals: ${decimals}`);
             } catch (err) {
               spinner.fail('Failed to fetch token info');
-              if (err instanceof TokenNotFoundError) throw err;
+              if (err instanceof TokenNotFoundError || isRequestError(err)) throw err;
               throw new Error(`Cannot auto-detect decimals for TRC10 token "${cmdOpts.tokenId}". Use --decimals to specify manually`);
             }
           }
@@ -123,7 +123,7 @@ export function registerBalanceCommand(program: Command): void {
               spinner.succeed(`Token decimals: ${decimals}`);
             } catch (err) {
               spinner.fail('Failed to fetch token decimals');
-              if (err instanceof ContractNotFoundError) throw err;
+              if (err instanceof ContractNotFoundError || isRequestError(err)) throw err;
               throw new Error(`Cannot auto-detect decimals for contract "${cmdOpts.token}" on ${network}. Use --decimals to specify manually`);
             }
           }
